@@ -360,6 +360,8 @@ function convertListHTML(
   return `</li></${endTag}>${convertListHTML(items, lastIndent - 1, types)}`;
 }
 
+const COLLAPSIBLE_SPACES = /^ +| +$| {2,}/g;
+
 function convertHTML(
   blot: Blot,
   index: number,
@@ -371,7 +373,15 @@ function convertHTML(
   }
   if (blot instanceof TextBlot) {
     const escapedText = escapeText(blot.value().slice(index, index + length));
-    return escapedText.replaceAll(' ', '&nbsp;');
+    // Only spaces HTML would collapse need &nbsp;: a run's leading spaces, and
+    // spaces at the edges of the text run (block start/end, next to other blots).
+    return escapedText.replace(
+      COLLAPSIBLE_SPACES,
+      (spaces: string, offset: number) =>
+        offset === 0 || offset + spaces.length === escapedText.length
+          ? '&nbsp;'.repeat(spaces.length)
+          : `${'&nbsp;'.repeat(spaces.length - 1)} `,
+    );
   }
   if (blot instanceof ParentBlot) {
     // TODO fix API
